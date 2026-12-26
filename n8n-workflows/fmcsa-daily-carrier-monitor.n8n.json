@@ -3,55 +3,114 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 1. Overview & Setup (3 Minutes)\n\nMonitors your approved trucking carrier roster (USDOT numbers) daily for **operating authority revocations, out-of-service (OOS) orders, BMC-35 insurance lapses, safety rating downgrades, and >=20% fleet changes**.\n\n### Prerequisites\n1. **Apify API Token:** Create an **HTTP Header Auth** credential (`Name: Authorization`, `Value: Bearer YOUR_APIFY_TOKEN`). Powered by [SignalGrid Data FMCSA Monitor](https://apify.com/signalgrid-data/fmcsa-trucking-carrier-monitor).\n2. **Google Sheets:** Connect OAuth2 and create a spreadsheet with 3 tabs: `Roster` (columns: `usdot`, `carrier_name`, `broker_owner`, `authority_status`, `oos_status`, `insurance_status`, `safety_rating`, `power_units`, `last_checked`), `Critical_Alerts`, and `Compliance_Warnings`.\n3. **Slack & Email (SMTP):** Connect your Slack workspace and SMTP credentials for severity-routed alerts.",
-        "height": 340,
-        "width": 520,
-        "color": 4
+        "content": "## Automated FMCSA Trucking Carrier Compliance Monitor\n\n### How it works\n\nMonitors your approved trucking carrier roster (USDOT numbers) daily for operating authority revocations, Out-of-Service (OOS) orders, BMC-35 insurance lapses, safety rating downgrades, and >=20% fleet changes. Each run diffs live dual-source **FMCSA SAFER + DOT Socrata** data against your previous Google Sheets snapshot, updates the master `Roster` tab, and routes alerts by severity to Slack, Google Sheets, and email.\n\n### Setup steps\n\n- [ ] Create an **HTTP Header Auth** credential with `Name: Authorization` and `Value: Bearer YOUR_APIFY_TOKEN` (uses [SignalGrid Data FMCSA Monitor](https://apify.com/signalgrid-data/fmcsa-trucking-carrier-monitor)).\n- [ ] Connect **Google Sheets OAuth2** and create 3 tabs: `Roster` (`usdot`, `carrier_name`, `broker_owner`, `authority_status`, `oos_status`, `insurance_status`, `safety_rating`, `power_units`, `last_checked`), `Critical_Alerts`, and `Compliance_Warnings`.\n- [ ] Connect **Slack** and **SMTP** credentials and replace the placeholder spreadsheet/channel IDs.\n- [ ] Click **Test workflow** via the Manual Test Trigger to verify end-to-end routing.\n\n### Customization\n\nAdjust the schedule hour in **Daily 7 AM Schedule**, change the fleet-drop threshold (`20%`) in **Diff Snapshot & Score Risk**, or swap the SMTP node for Gmail/Microsoft Outlook.",
+        "height": 736,
+        "width": 480
+      },
+      "id": "sg-fmcsa-note-overview",
+      "name": "Sticky Note \u2014 Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger & load carrier roster\n\nRuns daily at 7 AM (or manually for testing) and loads active USDOT rows from your Google Sheets `Roster` tab.",
+        "height": 496,
+        "width": 448,
+        "color": 7
       },
       "id": "sg-fmcsa-note-1",
-      "name": "Sticky Note — 1. Overview & Setup",
+      "name": "Sticky Note \u2014 1. Trigger & Roster",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [120, 40]
+      "position": [
+        192,
+        176
+      ]
     },
     {
       "parameters": {
-        "content": "## 2. Roster Ingestion & Resilient Apify Lookup\n\nLoads active USDOT numbers from Google Sheets, normalizes & deduplicates them, and runs the dual-source **FMCSA SAFER + DOT Socrata** Actor with **3 automatic retries**.\n\nIf the API call fails after retries, the **Error Output** branch notifies `#ops-errors` on Slack instead of failing silently.",
-        "height": 220,
-        "width": 520,
-        "color": 5
+        "content": "## 2. Normalize & fetch live FMCSA data\n\nDeduplicates USDOTs, snapshots prior state, and calls Apify with 3x retries. API failures route to `#ops-errors` on Slack.",
+        "height": 576,
+        "width": 480,
+        "color": 7
       },
       "id": "sg-fmcsa-note-2",
-      "name": "Sticky Note — 2. Ingestion & Retries",
+      "name": "Sticky Note \u2014 2. Fetch & Retries",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [720, 40]
+      "position": [
+        688,
+        176
+      ]
     },
     {
       "parameters": {
-        "content": "## 3. State Diff & Risk-Scoring Engine\n\nCompares each carrier's live FMCSA snapshot against its previous row in Google Sheets:\n- **CRITICAL:** Authority revoked/inactive, Out-of-Service (OOS) flag, or BMC-35 insurance lapse\n- **WARNING:** Safety rating downgrade or >=20% fleet power-unit drop\n- **OK:** No compliance regressions detected\n\nUpdates the master `Roster` tab with fresh timestamps and statuses on every run.",
-        "height": 240,
-        "width": 460,
-        "color": 3
+        "content": "## 3. Diff state, score risk & route\n\nCompares live FMCSA records to prior Sheets state, upserts fresh snapshots to `Roster`, and branches into `CRITICAL`, `WARNING`, or `OK`.",
+        "height": 416,
+        "width": 704,
+        "color": 7
       },
       "id": "sg-fmcsa-note-3",
-      "name": "Sticky Note — 3. Diff & Scoring",
+      "name": "Sticky Note \u2014 3. Diff & Routing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1320, 40]
+      "position": [
+        1200,
+        224
+      ]
     },
     {
       "parameters": {
-        "content": "## 4. Severity Routing & Multi-Channel Alerts\n\nRoutes each carrier based on risk level:\n- **CRITICAL:** Logs to `Critical_Alerts` Sheet + urgent Slack alert + immediate Email to dispatch/compliance\n- **WARNING:** Logs to `Compliance_Warnings` Sheet + Slack warning\n- **ALL RUNS:** Aggregates counts into a single Daily Compliance Digest in Slack.",
-        "height": 240,
-        "width": 560,
-        "color": 6
+        "content": "## 4. Critical holds (Slack + Email + Sheet)\n\nLogs revocations, OOS orders, and BMC-35 lapses to `Critical_Alerts`, posts an urgent Slack hold, and emails dispatch.",
+        "height": 448,
+        "width": 496,
+        "color": 7
       },
       "id": "sg-fmcsa-note-4",
-      "name": "Sticky Note — 4. Severity Routing",
+      "name": "Sticky Note \u2014 4. Critical Alerts",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1860, 40]
+      "position": [
+        1968,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Compliance warnings\n\nLogs safety rating downgrades and >=20% fleet drops to `Compliance_Warnings` and notifies your monitoring Slack channel.",
+        "height": 288,
+        "width": 496,
+        "color": 7
+      },
+      "id": "sg-fmcsa-note-5",
+      "name": "Sticky Note \u2014 5. Warnings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Daily compliance digest\n\nAggregates total checked carriers, critical holds, warnings, and healthy counts into a single daily Slack summary.",
+        "height": 288,
+        "width": 496,
+        "color": 7
+      },
+      "id": "sg-fmcsa-note-6",
+      "name": "Sticky Note \u2014 6. Daily Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        816
+      ]
     },
     {
       "parameters": {
@@ -68,7 +127,10 @@
       "name": "Daily 7 AM Schedule",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [180, 440]
+      "position": [
+        240,
+        320
+      ]
     },
     {
       "parameters": {},
@@ -76,7 +138,10 @@
       "name": "Manual Test Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 620]
+      "position": [
+        240,
+        512
+      ]
     },
     {
       "parameters": {
@@ -96,7 +161,10 @@
       "name": "Load Carrier Roster (Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [440, 520],
+      "position": [
+        464,
+        416
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL",
@@ -112,7 +180,10 @@
       "name": "Normalize Roster & Build Lookup Map",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [700, 520]
+      "position": [
+        736,
+        416
+      ]
     },
     {
       "parameters": {
@@ -131,7 +202,10 @@
       "name": "Run FMCSA Monitor (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [980, 520],
+      "position": [
+        976,
+        416
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
@@ -151,14 +225,17 @@
           "value": "REPLACE_WITH_OPS_ERRORS_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ ':warning: *FMCSA Monitor Workflow Failed*\\n• *Time:* ' + $now.toISO() + '\\n• *Error:* ' + ($json.error?.message || $json.message || 'Apify API call failed after 3 retries') }}",
+        "text": "={{ ':warning: *FMCSA Monitor Workflow Failed*\\n\u2022 *Time:* ' + $now.toISO() + '\\n\u2022 *Error:* ' + ($json.error?.message || $json.message || 'Apify API call failed after 3 retries') }}",
         "otherOptions": {}
       },
       "id": "sg-fmcsa-06",
       "name": "Notify Ops on API Failure (Slack)",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [1260, 760],
+      "position": [
+        976,
+        608
+      ],
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_SLACK_CREDENTIAL",
@@ -174,7 +251,10 @@
       "name": "Diff Snapshot & Score Risk",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 440]
+      "position": [
+        1248,
+        416
+      ]
     },
     {
       "parameters": {
@@ -191,7 +271,9 @@
         },
         "columns": {
           "mappingMode": "defineBelow",
-          "matchingColumns": ["usdot"],
+          "matchingColumns": [
+            "usdot"
+          ],
           "value": {
             "usdot": "={{ $json.usdot }}",
             "carrier_name": "={{ $json.carrier_name }}",
@@ -210,7 +292,10 @@
       "name": "Update Master Roster Snapshot (Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1580, 440],
+      "position": [
+        1488,
+        416
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL",
@@ -224,13 +309,19 @@
           "values": [
             {
               "conditions": {
-                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
                 "conditions": [
                   {
                     "id": "sev-crit",
                     "leftValue": "={{ $json.severity }}",
                     "rightValue": "CRITICAL",
-                    "operator": { "type": "string", "operation": "equals" }
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -240,13 +331,19 @@
             },
             {
               "conditions": {
-                "options": { "caseSensitive": true, "typeValidation": "strict" },
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
                 "conditions": [
                   {
                     "id": "sev-warn",
                     "leftValue": "={{ $json.severity }}",
                     "rightValue": "WARNING",
-                    "operator": { "type": "string", "operation": "equals" }
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -265,7 +362,10 @@
       "name": "Route by Compliance Severity",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [1860, 440]
+      "position": [
+        1728,
+        416
+      ]
     },
     {
       "parameters": {
@@ -297,7 +397,10 @@
       "name": "Log Critical Alert (Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [2160, 260],
+      "position": [
+        2016,
+        224
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL",
@@ -313,14 +416,17 @@
           "value": "REPLACE_WITH_CRITICAL_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ ':rotating_light: *CRITICAL FMCSA HOLD REQUIRED*\\n• *Carrier:* ' + $json.carrier_name + ' (USDOT ' + $json.usdot + ')\\n• *Broker Owner:* ' + $json.broker_owner + '\\n• *Findings:* ' + $json.reasons + '\\n• *Action:* Place immediate dispatch hold until verified.' }}",
+        "text": "={{ ':rotating_light: *CRITICAL FMCSA HOLD REQUIRED*\\n\u2022 *Carrier:* ' + $json.carrier_name + ' (USDOT ' + $json.usdot + ')\\n\u2022 *Broker Owner:* ' + $json.broker_owner + '\\n\u2022 *Findings:* ' + $json.reasons + '\\n\u2022 *Action:* Place immediate dispatch hold until verified.' }}",
         "otherOptions": {}
       },
       "id": "sg-fmcsa-11",
       "name": "Send Urgent Slack Alert",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [2420, 180],
+      "position": [
+        2272,
+        160
+      ],
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_SLACK_CREDENTIAL",
@@ -340,7 +446,10 @@
       "name": "Email Dispatch Lead (Critical)",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [2420, 340],
+      "position": [
+        2272,
+        320
+      ],
       "credentials": {
         "smtp": {
           "id": "REPLACE_WITH_SMTP_CREDENTIAL",
@@ -378,7 +487,10 @@
       "name": "Log Warning (Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [2160, 500],
+      "position": [
+        2016,
+        608
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL",
@@ -394,14 +506,17 @@
           "value": "REPLACE_WITH_MONITORING_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ ':warning: *FMCSA Carrier Warning*\\n• *Carrier:* ' + $json.carrier_name + ' (USDOT ' + $json.usdot + ')\\n• *Owner:* ' + $json.broker_owner + '\\n• *Changes:* ' + $json.reasons }}",
+        "text": "={{ ':warning: *FMCSA Carrier Warning*\\n\u2022 *Carrier:* ' + $json.carrier_name + ' (USDOT ' + $json.usdot + ')\\n\u2022 *Owner:* ' + $json.broker_owner + '\\n\u2022 *Changes:* ' + $json.reasons }}",
         "otherOptions": {}
       },
       "id": "sg-fmcsa-14",
       "name": "Send Warning to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [2420, 500],
+      "position": [
+        2272,
+        608
+      ],
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_SLACK_CREDENTIAL",
@@ -411,13 +526,16 @@
     },
     {
       "parameters": {
-        "jsCode": "// Build a single daily compliance digest summary across all checked carriers\nconst items = $('Diff Snapshot & Score Risk').all();\nlet critical = 0, warning = 0, ok = 0;\nfor (const it of items) {\n  if (it.json.severity === 'CRITICAL') critical++;\n  else if (it.json.severity === 'WARNING') warning++;\n  else ok++;\n}\nreturn [{\n  json: {\n    totalChecked: items.length,\n    critical,\n    warning,\n    ok,\n    summaryText: `:white_check_mark: *Daily FMCSA Compliance Digest* (${new Date().toISOString().slice(0,10)})\\n• Carriers Checked: *${items.length}*\\n• Critical Holds: *${critical}* | Warnings: *${warning}* | Healthy: *${ok}*`\n  }\n}];"
+        "jsCode": "// Build a single daily compliance digest summary across all checked carriers\nconst items = $('Diff Snapshot & Score Risk').all();\nlet critical = 0, warning = 0, ok = 0;\nfor (const it of items) {\n  if (it.json.severity === 'CRITICAL') critical++;\n  else if (it.json.severity === 'WARNING') warning++;\n  else ok++;\n}\nreturn [{\n  json: {\n    totalChecked: items.length,\n    critical,\n    warning,\n    ok,\n    summaryText: `:white_check_mark: *Daily FMCSA Compliance Digest* (${new Date().toISOString().slice(0,10)})\\n\u2022 Carriers Checked: *${items.length}*\\n\u2022 Critical Holds: *${critical}* | Warnings: *${warning}* | Healthy: *${ok}*`\n  }\n}];"
       },
       "id": "sg-fmcsa-15",
       "name": "Build Daily Compliance Digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2160, 720]
+      "position": [
+        2016,
+        944
+      ]
     },
     {
       "parameters": {
@@ -434,7 +552,10 @@
       "name": "Post Daily Digest to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [2420, 720],
+      "position": [
+        2272,
+        944
+      ],
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_SLACK_CREDENTIAL",
@@ -445,47 +566,151 @@
   ],
   "connections": {
     "Daily 7 AM Schedule": {
-      "main": [[{"node": "Load Carrier Roster (Sheets)", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Load Carrier Roster (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Manual Test Trigger": {
-      "main": [[{"node": "Load Carrier Roster (Sheets)", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Load Carrier Roster (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Load Carrier Roster (Sheets)": {
-      "main": [[{"node": "Normalize Roster & Build Lookup Map", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Normalize Roster & Build Lookup Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Normalize Roster & Build Lookup Map": {
-      "main": [[{"node": "Run FMCSA Monitor (Apify)", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Run FMCSA Monitor (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Run FMCSA Monitor (Apify)": {
       "main": [
-        [{"node": "Diff Snapshot & Score Risk", "type": "main", "index": 0}],
-        [{"node": "Notify Ops on API Failure (Slack)", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Diff Snapshot & Score Risk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Ops on API Failure (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Diff Snapshot & Score Risk": {
-      "main": [[{"node": "Update Master Roster Snapshot (Sheets)", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Update Master Roster Snapshot (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Update Master Roster Snapshot (Sheets)": {
-      "main": [[{"node": "Route by Compliance Severity", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Route by Compliance Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Route by Compliance Severity": {
       "main": [
-        [{"node": "Log Critical Alert (Sheets)", "type": "main", "index": 0}],
-        [{"node": "Log Warning (Sheets)", "type": "main", "index": 0}],
-        [{"node": "Build Daily Compliance Digest", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Log Critical Alert (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Warning (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Daily Compliance Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log Critical Alert (Sheets)": {
-      "main": [[
-        {"node": "Send Urgent Slack Alert", "type": "main", "index": 0},
-        {"node": "Email Dispatch Lead (Critical)", "type": "main", "index": 0}
-      ]]
+      "main": [
+        [
+          {
+            "node": "Send Urgent Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Dispatch Lead (Critical)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Log Warning (Sheets)": {
-      "main": [[{"node": "Send Warning to Slack", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Send Warning to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Build Daily Compliance Digest": {
-      "main": [[{"node": "Post Daily Digest to Slack", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Post Daily Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
