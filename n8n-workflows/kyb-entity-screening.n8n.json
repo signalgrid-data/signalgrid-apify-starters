@@ -1,0 +1,315 @@
+{
+  "name": "Weekly KYB Entity Screening — OpenCorporates API Alternative",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly KYB entity screening (OpenCorporates API alternative)\n\n**How it works**\nEvery Monday this workflow sends a vendor or merchant list to the SignalGrid Data US Business Entity & KYB Registry Verifier in mode verify. It keeps rows whose kybStatus is not VERIFIED_ACTIVE (inactive, dissolved, revoked, expired, or not matched) and sends those rows to Slack and a Google Sheets review log.\n\nCoverage is 9 official public sources: NY DOS, TX Comptroller/SOS, CO SOS, CT SOS, OR SOS, SF Registered Businesses, Chicago Business Licenses, GLEIF LEI, and SEC EDGAR. It is a screening aid built from those registries, not a substitute for every Secretary of State and not a legal KYB determination.\n\nactiveOnly is false so dissolved or inactive matches are not dropped before the review filter.\n\n**Setup**\n1. Create an HTTP Header Auth credential for Apify. Header name: Authorization. Header value: Bearer plus your Apify token. Attach it to Run KYB Entity Verifier.\n2. Replace the vendor list in Set Vendor List. Each item can include companyName, state, and optional fileNumber.\n3. Connect Slack and Google Sheets. Replace YOUR_SLACK_CHANNEL_ID and YOUR_GOOGLE_SHEET_ID.\n4. Use a sheet tab named KYB Review.\n\n**Notes**\nPublic commercial registry fields only. Pay-per-event Actor: https://apify.com/signalgrid-data/us-business-entity-kyb-verifier",
+        "height": 560,
+        "width": 580,
+        "color": 4
+      },
+      "id": "0c9afbdf-9085-4dca-99b4-4d6f30e2fefd",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "b480c51d-c218-40e9-9ec4-f23ef147bec0",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4692fd9-30fe-468e-bc99-ada5d3fff60e",
+              "name": "verifications",
+              "type": "array",
+              "value": [
+                {
+                  "companyName": "Stripe",
+                  "state": "NY"
+                },
+                {
+                  "companyName": "Shopify",
+                  "state": "TX"
+                },
+                {
+                  "companyName": "Example Vendor LLC",
+                  "state": "CO"
+                }
+              ]
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1df6620a-fa0b-401d-b281-6d9a080fb160",
+      "name": "Set Vendor List",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ed63a3a-1214-442f-a1cc-af46c936d1ad",
+              "name": "actorInput",
+              "type": "object",
+              "value": "={{ { mode: 'verify', verifications: $json.verifications, includeGleif: true, includeSec: true, activeOnly: false } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "06e84c09-e6c9-42a6-bd49-149b2fae7a50",
+      "name": "Build KYB Actor Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~us-business-entity-kyb-verifier/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "300"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "5e7e253e-a829-4ea8-ad76-6d4935db268f",
+      "name": "Run KYB Entity Verifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const value = item.json;\n  const rows = Array.isArray(value)\n    ? value\n    : Array.isArray(value?.data)\n      ? value.data\n      : Array.isArray(value?.items)\n        ? value.items\n        : [value];\n  for (const row of rows) {\n    if (row && typeof row === 'object') out.push({ json: row });\n  }\n}\nreturn out;"
+      },
+      "id": "bfe1eaec-31d4-436f-89cc-bd8686b68098",
+      "name": "Split Dataset Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "91013b74-c2a3-46c9-9b0a-dc80108144eb",
+              "leftValue": "={{ $json.recordType === 'kyb-verification' && $json.kybStatus !== 'VERIFIED_ACTIVE' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b6dd3360-fa5b-407e-8ead-aa2a30b5d2e5",
+      "name": "Keep Entities Needing Review",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.query }}: {{ $json.kybStatus }} (confidence {{ $json.confidenceScore }})\n{{ $json.legalName || 'no legal name' }} | {{ $json.status || 'no status' }} | {{ $json.source || '' }}\n{{ $json.sourceUrl || '' }}",
+        "otherOptions": {}
+      },
+      "id": "6aad42d7-1ff1-49ba-8dec-bc75fb326211",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KYB Review",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a5b55793-efcb-4f97-b394-94ef06544750",
+      "name": "Append KYB Review Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Vendor List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Vendor List": {
+      "main": [
+        [
+          {
+            "node": "Build KYB Actor Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build KYB Actor Input": {
+      "main": [
+        [
+          {
+            "node": "Run KYB Entity Verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run KYB Entity Verifier": {
+      "main": [
+        [
+          {
+            "node": "Split Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Keep Entities Needing Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Entities Needing Review": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append KYB Review Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Phoenix"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

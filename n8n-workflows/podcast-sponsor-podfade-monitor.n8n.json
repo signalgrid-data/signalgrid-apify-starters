@@ -1,0 +1,317 @@
+{
+  "name": "Weekly Podcast Sponsor & Podfade Monitor — Stop Pitching Dead Podcasts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly podcast sponsor and podfade monitor (Stop pitching dead podcasts)\n\n**How it works**\nEvery Monday this workflow searches Apple Podcasts with the SignalGrid Data Apple Podcasts & RSS Sponsor / Podfade Intelligence Actor. enrichRss is true, onlyActive is true, and onlySponsorFriendly is true, so podfaded shows and shows without sponsor signals are dropped by the Actor. A second filter keeps rows where isPodfaded is not true and isActiveSponsorFriendly is true, then writes the shortlist to Slack and Google Sheets.\n\nRecent episode audio and transcript URLs are included in the show record. There is no per-episode fee.\n\n**Setup**\n1. Create an HTTP Header Auth credential for Apify. Header name: Authorization. Header value: Bearer plus your Apify token. Attach it to Run Apple Podcasts Intelligence.\n2. Replace the search terms in Set Podcast Search.\n3. Connect Slack and Google Sheets. Replace YOUR_SLACK_CHANNEL_ID and YOUR_GOOGLE_SHEET_ID.\n4. Use a sheet tab named Podcast Shortlist.\n\n**Notes**\nPublic Apple Podcasts metadata and public RSS fields only. A public RSS email is included only when the feed publishes one. Pay-per-event Actor: https://apify.com/signalgrid-data/apple-podcasts-rss-intelligence",
+        "height": 560,
+        "width": 580,
+        "color": 4
+      },
+      "id": "2362d276-9cfb-4a9e-9c8e-334894263128",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "996caca1-fff1-44f8-a229-867bfef03138",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "503adf8f-34d2-4a9b-b04d-88cef0a1dcd7",
+              "name": "searchTerms",
+              "type": "array",
+              "value": [
+                "saas marketing",
+                "b2b sales"
+              ]
+            },
+            {
+              "id": "8573bba0-059c-4afe-b392-c5c8d060d1db",
+              "name": "country",
+              "type": "string",
+              "value": "US"
+            },
+            {
+              "id": "541ab050-25e2-4ceb-ba6e-c70d3e1feba3",
+              "name": "maxPodcasts",
+              "type": "number",
+              "value": 25
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "66590205-a490-4e64-9ad0-ad2890a962c6",
+      "name": "Set Podcast Search",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f12affb-81a4-4741-8417-0b4d3c1aaf6b",
+              "name": "actorInput",
+              "type": "object",
+              "value": "={{ { mode: 'search', searchTerms: $json.searchTerms, country: $json.country, maxPodcasts: $json.maxPodcasts, enrichRss: true, includeRssContactEmail: true, maxRecentEpisodes: 5, podfadeThresholdDays: 90, onlyActive: true, onlySponsorFriendly: true } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dbf5c935-2457-4081-965e-fcd7f06e28c6",
+      "name": "Build Podcast Actor Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~apple-podcasts-rss-intelligence/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "300"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "148d386b-ed0c-4d89-8021-70bceb78ca5c",
+      "name": "Run Apple Podcasts Intelligence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const value = item.json;\n  const rows = Array.isArray(value)\n    ? value\n    : Array.isArray(value?.data)\n      ? value.data\n      : Array.isArray(value?.items)\n        ? value.items\n        : [value];\n  for (const row of rows) {\n    if (row && typeof row === 'object') out.push({ json: row });\n  }\n}\nreturn out;"
+      },
+      "id": "a0e3e832-c3b6-4016-a624-7c38612af1bf",
+      "name": "Split Dataset Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f5ce8034-e4e0-477c-b3ba-9dccff60318f",
+              "leftValue": "={{ $json.isPodfaded !== true && $json.isActiveSponsorFriendly === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cfe1b864-b61e-4e1a-9994-8008c87a6270",
+      "name": "Keep Active Sponsor-Friendly Shows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.title }} | {{ $json.publisherName || '' }}\nDays since last episode: {{ $json.daysSinceLastEpisode }} | cadence {{ $json.avgCadenceDays }}\nPublic RSS email: {{ $json.publisherRssEmail || 'not published' }}\n{{ $json.appleUrl || $json.feedUrl || '' }}",
+        "otherOptions": {}
+      },
+      "id": "bbf2686d-52c6-49e7-97d1-b732fa80773a",
+      "name": "Send Slack Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Podcast Shortlist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9b9f95a0-6616-436d-b9c2-ad142d01e105",
+      "name": "Append Podcast Shortlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Podcast Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Podcast Search": {
+      "main": [
+        [
+          {
+            "node": "Build Podcast Actor Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Podcast Actor Input": {
+      "main": [
+        [
+          {
+            "node": "Run Apple Podcasts Intelligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apple Podcasts Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Split Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Keep Active Sponsor-Friendly Shows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Active Sponsor-Friendly Shows": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Podcast Shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Phoenix"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
