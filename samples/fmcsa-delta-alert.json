@@ -1,0 +1,18 @@
+{
+  "recordType": "authority_delta_alert",
+  "usdotNumber": "80806",
+  "mcMxNumbers": [
+    "MC-135797"
+  ],
+  "legalName": "J B HUNT TRANSPORT INC",
+  "state": "AR",
+  "dataSource": "fmcsa_safer",
+  "sourceUrl": "https://safer.fmcsa.dot.gov/query.asp?searchtype=ANY&query_type=queryCarrierSnapshot&query_param=USDOT&query_string=80806",
+  "detectedAt": "2026-12-26T03:07:49.922Z",
+  "alertType": "new_authority_granted",
+  "severity": "info",
+  "summary": "New active Authorized For-Hire carrier detected: J B HUNT TRANSPORT INC (USDOT 80806).",
+  "previousValue": null,
+  "currentValue": "AUTHORIZED FOR: Motor Carrier of Property (Except Household Goods) Broker of Household Goods Broker of Property (Except Household Goods) Motor Carrier of Household Goods",
+  "changePct": null
+}

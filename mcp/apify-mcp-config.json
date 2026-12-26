@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "apify-signalgrid-data": {
+      "url": "https://mcp.apify.com/?tools=signalgrid-data/fmcsa-trucking-carrier-monitor,signalgrid-data/us-contractor-license-verifier,signalgrid-data/shopify-app-store-intelligence,signalgrid-data/us-business-entity-kyb-verifier,signalgrid-data/apple-podcasts-rss-intelligence",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}

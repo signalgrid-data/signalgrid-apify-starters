@@ -1,0 +1,30 @@
+{
+  "recordType": "delta_alert",
+  "changeTypes": [
+    "STATUS_CHANGED",
+    "COMPLIANCE_REGRESSION"
+  ],
+  "state": "OR",
+  "licenseNumber": "100215",
+  "businessName": "BRUCE HUIE",
+  "previousStatus": "ACTIVE",
+  "status": "SUSPENDED",
+  "isActive": false,
+  "compliancePass": false,
+  "complianceFlags": [
+    "INACTIVE_STATUS"
+  ],
+  "previousExpirationDate": "2028-02-06",
+  "expirationDate": "2028-02-06",
+  "daysUntilExpiration": 407,
+  "tradeClassification": "RGC - Residential General Contractor",
+  "bondAmount": 25000,
+  "bondCompany": "WESTERN SURETY COMPANY",
+  "insuranceStatus": "ACTIVE (SCOTTSDALE INSURANCE CO, $1,000,000, exp 2027-08-25)",
+  "city": "BROOKINGS",
+  "county": "Curry",
+  "postalCode": "97415",
+  "sourceAgency": "Oregon Construction Contractors Board (CCB)",
+  "sourceUrl": "https://search.ccb.state.or.us/search/business_details.aspx?id=100215",
+  "verifiedAt": "2026-12-26T03:10:58.232Z"
+}

@@ -1,0 +1,81 @@
+{
+  "recordType": "carrier_record",
+  "usdotNumber": "80806",
+  "mcMxNumbers": [
+    "MC-135797"
+  ],
+  "legalName": "J B HUNT TRANSPORT INC",
+  "dbaName": "J B HUNT",
+  "entityType": "CARRIER/SHIPPER/FREIGHT FORWARDER/BROKER",
+  "operatingStatus": "AUTHORIZED FOR: Motor Carrier of Property (Except Household Goods) Broker of Household Goods Broker of Property (Except Household Goods) Motor Carrier of Household Goods",
+  "usdotStatus": "ACTIVE",
+  "isAuthorizedForHire": true,
+  "outOfServiceDate": null,
+  "powerUnits": 25280,
+  "drivers": 24116,
+  "physicalAddress": {
+    "raw": "615 J B HUNT CORPORATE DRIVE LOWELL, AR 72745",
+    "city": "LOWELL",
+    "state": "AR",
+    "zip": "72745"
+  },
+  "phone": "(479) 820-0000",
+  "mcs150FormDate": "07/07/2025",
+  "mcs150Mileage": 1629835251,
+  "operationClassification": [
+    "Auth. For Hire"
+  ],
+  "carrierOperation": [
+    "Interstate"
+  ],
+  "cargoCarried": [
+    "General Freight",
+    "Household Goods",
+    "Metal: sheets, coils, rolls",
+    "Motor Vehicles",
+    "Logs, Poles, Beams, Lumber",
+    "Fresh Produce",
+    "Liquids/Gases",
+    "Intermodal Cont.",
+    "Oilfield Equipment",
+    "Livestock",
+    "Grain, Feed, Hay",
+    "US Mail",
+    "Chemicals",
+    "Commodities Dry Bulk",
+    "Refrigerated Food",
+    "Beverages",
+    "Paper Products",
+    "Agricultural/Farm Supplies",
+    "Construction",
+    "IEP"
+  ],
+  "safetyRating": "Satisfactory",
+  "safetyRatingDate": "05/08/1992",
+  "inspections": {
+    "vehicle": {
+      "count": 11127,
+      "oosCount": 2550,
+      "oosPct": 22.9
+    },
+    "driver": {
+      "count": 20328,
+      "oosCount": 162,
+      "oosPct": 0.8
+    },
+    "hazmat": {
+      "count": 697,
+      "oosCount": 7,
+      "oosPct": 1
+    }
+  },
+  "crashes": {
+    "fatal": 44,
+    "injury": 527,
+    "tow": 957,
+    "total": 1528
+  },
+  "dataSource": "fmcsa_safer",
+  "sourceUrl": "https://safer.fmcsa.dot.gov/query.asp?searchtype=ANY&query_type=queryCarrierSnapshot&query_param=USDOT&query_string=80806",
+  "scrapedAt": "2026-12-26T03:10:12.891Z"
+}

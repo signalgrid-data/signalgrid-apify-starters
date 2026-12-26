@@ -1,0 +1,66 @@
+{
+  "recordType": "delta_alert",
+  "alertType": "price_change",
+  "appSlug": "pagefly",
+  "appTitle": "PageFly ✦ AI Page Builder",
+  "appUrl": "https://apps.shopify.com/pagefly",
+  "summary": "Pricing changed for PageFly ✦ AI Page Builder: \"Free: Free; Builder & Optimize: $24/month; Accelerate: $99/month; Enterprise: $299/month\" -> \"Free: Free; Builder & Optimize: $29/month; Accelerate: $99/month; Enterprise: $299/month\"",
+  "previousValue": [
+    {
+      "planName": "Free",
+      "priceUsd": 0,
+      "billingPeriod": "free"
+    },
+    {
+      "planName": "Builder & Optimize",
+      "priceUsd": 24,
+      "billingPeriod": "month"
+    },
+    {
+      "planName": "Accelerate",
+      "priceUsd": 99,
+      "billingPeriod": "month"
+    },
+    {
+      "planName": "Enterprise",
+      "priceUsd": 299,
+      "billingPeriod": "month"
+    }
+  ],
+  "currentValue": [
+    {
+      "planName": "Free",
+      "priceUsd": 0,
+      "billingPeriod": "free"
+    },
+    {
+      "planName": "Builder & Optimize",
+      "priceUsd": 29,
+      "billingPeriod": "month"
+    },
+    {
+      "planName": "Accelerate",
+      "priceUsd": 99,
+      "billingPeriod": "month"
+    },
+    {
+      "planName": "Enterprise",
+      "priceUsd": 299,
+      "billingPeriod": "month"
+    }
+  ],
+  "details": {
+    "tierDiffs": [
+      {
+        "change": "tier_price_changed",
+        "planName": "Builder & Optimize",
+        "previousPriceUsd": 24,
+        "currentPriceUsd": 29,
+        "previousBillingPeriod": "month",
+        "currentBillingPeriod": "month"
+      }
+    ],
+    "sampleNote": "Schema-accurate example derived from the real PageFly app profile. The $29 current price is illustrative, not an observed price change."
+  },
+  "detectedAt": "2026-12-26T03:09:33.069Z"
+}

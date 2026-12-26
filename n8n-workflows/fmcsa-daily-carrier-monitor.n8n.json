@@ -1,0 +1,316 @@
+{
+  "name": "Daily FMCSA Carrier Authority & BMC-35 Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily FMCSA carrier authority & BMC-35 monitor\n\n**How it works**\nEach day this workflow builds a lookup input for the SignalGrid Data FMCSA Trucking Carrier & Post-MOTUS Authority Monitor, runs it with deltaMode true, keeps only authority_delta_alert rows, and sends those alerts to Slack and a Google Sheets log.\n\nWatched alert types: authority_revoked_or_not_authorized, out_of_service_alert, bmc35_insurance_lapse_risk, and safety_rating_change.\n\nThe first run only stores a baseline snapshot in fmcsa-carrier-snapshots and usually returns no alerts.\n\n**Setup**\n1. Create an HTTP Header Auth credential for Apify. Header name: Authorization. Header value: Bearer plus your Apify token. Attach it to Run FMCSA Carrier Monitor.\n2. Replace the USDOT list in Set Carrier Roster.\n3. Connect Slack and Google Sheets credentials. Replace YOUR_SLACK_CHANNEL_ID and YOUR_GOOGLE_SHEET_ID.\n4. The Sheets tab FMCSA Alerts should have columns matching the alert fields.\n\n**Notes**\nUses public FMCSA/DOT commercial carrier records for monitoring only. This is not a compliance or insurance determination. The Actor is pay-per-event.\nActor: https://apify.com/signalgrid-data/fmcsa-trucking-carrier-monitor",
+        "height": 520,
+        "width": 560,
+        "color": 3
+      },
+      "id": "8a5ecea1-7c71-4d6c-a0dd-6eda7232c306",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "f8912fd0-59a4-481e-af2d-9fd6d64adf3e",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47b807d1-17c4-4c2e-bc47-4c0b965a2a8a",
+              "name": "usdotNumbers",
+              "value": [
+                "80806",
+                "125550",
+                "2247505"
+              ],
+              "type": "array"
+            },
+            {
+              "id": "0c1c7173-68dc-4e71-a918-0eb4fb0274f6",
+              "name": "snapshotStoreName",
+              "value": "fmcsa-carrier-snapshots",
+              "type": "string"
+            },
+            {
+              "id": "67059233-e77f-4233-a6f7-907c66e8bb24",
+              "name": "minFleetChangePct",
+              "value": 20,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86d2190c-a93b-4652-b57f-6c20fd7bb8fd",
+      "name": "Set Carrier Roster",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "33eab044-f1bd-4c66-9718-9ebe8b4819a4",
+              "name": "actorInput",
+              "value": "={{ { mode: 'lookup', usdotNumbers: $json.usdotNumbers, deltaMode: true, deltaOnly: true, snapshotStoreName: $json.snapshotStoreName, minFleetChangePct: $json.minFleetChangePct } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ad97f4c6-23ce-472f-bf4e-95ff1095dcef",
+      "name": "Build FMCSA Actor Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~fmcsa-trucking-carrier-monitor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "300"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "4cebc460-9b3c-4617-8179-f82d547aa6f4",
+      "name": "Run FMCSA Carrier Monitor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const value = item.json;\n  const rows = Array.isArray(value)\n    ? value\n    : Array.isArray(value?.data)\n      ? value.data\n      : Array.isArray(value?.items)\n        ? value.items\n        : [value];\n  for (const row of rows) {\n    if (row && typeof row === 'object') out.push({ json: row });\n  }\n}\nreturn out;"
+      },
+      "id": "32c8f8ca-62c5-4401-9b90-4c23fb49db69",
+      "name": "Split Dataset Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "07223e0a-d5ca-4f1a-b735-37fdcb1ec445",
+              "leftValue": "={{ $json.recordType === 'authority_delta_alert' && ['authority_revoked_or_not_authorized','out_of_service_alert','bmc35_insurance_lapse_risk','safety_rating_change'].includes($json.alertType) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "299d45fd-5762-4f35-8f68-f4e6e1fc6cf3",
+      "name": "Keep Authority Delta Alerts",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.severity }}: {{ $json.summary }}\nUSDOT {{ $json.usdotNumber }} | {{ $json.alertType }}\n{{ $json.sourceUrl }}",
+        "otherOptions": {}
+      },
+      "id": "ecdc6f29-572f-4149-908a-5811794115a3",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1560,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FMCSA Alerts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "75cefe43-cb9c-4a4f-8195-2b9ec58f4cb6",
+      "name": "Append Alert Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Carrier Roster",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Carrier Roster": {
+      "main": [
+        [
+          {
+            "node": "Build FMCSA Actor Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build FMCSA Actor Input": {
+      "main": [
+        [
+          {
+            "node": "Run FMCSA Carrier Monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run FMCSA Carrier Monitor": {
+      "main": [
+        [
+          {
+            "node": "Split Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Keep Authority Delta Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Authority Delta Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Alert Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Phoenix"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

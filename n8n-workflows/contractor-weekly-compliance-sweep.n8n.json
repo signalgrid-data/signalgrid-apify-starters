@@ -1,0 +1,325 @@
+{
+  "name": "Weekly Contractor License Compliance Sweep",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly subcontractor license compliance sweep\n\n**How it works**\nEvery Monday this workflow verifies a contractor roster with the SignalGrid Data US Contractor License, Bond & Compliance Verifier in mode verify. It keeps rows where compliancePass is false or complianceFlags includes EXPIRING_SOON, then sends a Slack alert and appends a Google Sheets compliance log.\n\nFlorida rows can return SOURCE_UNAVAILABLE when the public DBPR file is blocked for cloud IPs. Those rows have compliancePass false. Treat them as a manual check, not as a failed license.\n\n**Setup**\n1. Create an HTTP Header Auth credential. Header name: Authorization. Header value: Bearer plus your Apify token. Attach it to Run Contractor License Verifier.\n2. Replace the verification list in Set Vendor Roster. Each item needs state and licenseNumber.\n3. Connect Slack and Google Sheets. Replace YOUR_SLACK_CHANNEL_ID and YOUR_GOOGLE_SHEET_ID.\n4. Use a sheet tab named Compliance Log.\n\n**Notes**\nPublic state licensing records only. Not an official determination by CSLB or any state board. Pay-per-event Actor: https://apify.com/signalgrid-data/us-contractor-license-verifier",
+        "height": 520,
+        "width": 560,
+        "color": 3
+      },
+      "id": "8a2cb4de-3d91-43dc-ac73-b8f358b8f414",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "430e3e0d-240b-4ff5-a135-9bdf6abae08c",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acf6e744-1ddb-4d27-9594-504da190c0cd",
+              "name": "expiringWithinDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "340a1ffa-8690-44c8-b6b5-c5b2de7e771f",
+              "name": "verifications",
+              "value": [
+                {
+                  "state": "CA",
+                  "licenseNumber": "1100000"
+                },
+                {
+                  "state": "OR",
+                  "licenseNumber": "100215"
+                },
+                {
+                  "state": "TX",
+                  "licenseNumber": "3418"
+                },
+                {
+                  "state": "WA",
+                  "licenseNumber": "ECOSTSC758NN"
+                }
+              ],
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "623f2ed5-f315-4f47-9bff-6809a27b9b30",
+      "name": "Set Vendor Roster",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5db09eeb-ee2e-424b-8b3d-1cf69c5d5d1c",
+              "name": "actorInput",
+              "value": "={{ { mode: 'verify', expiringWithinDays: $json.expiringWithinDays, verifications: $json.verifications } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0d048911-deb1-4bc6-9e6f-28526ac16ede",
+      "name": "Build Contractor Actor Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~us-contractor-license-verifier/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "300"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "1660c42d-515c-417e-8bef-35b493fb3033",
+      "name": "Run Contractor License Verifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const value = item.json;\n  const rows = Array.isArray(value)\n    ? value\n    : Array.isArray(value?.data)\n      ? value.data\n      : Array.isArray(value?.items)\n        ? value.items\n        : [value];\n  for (const row of rows) {\n    if (row && typeof row === 'object') out.push({ json: row });\n  }\n}\nreturn out;"
+      },
+      "id": "e0b27851-31c1-4557-b934-6656f15c8af4",
+      "name": "Split Dataset Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bc1cc139-2873-4ebc-99ca-7c8fdf85f1c3",
+              "leftValue": "={{ $json.compliancePass === false || (Array.isArray($json.complianceFlags) && $json.complianceFlags.includes('EXPIRING_SOON')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "04d67cc4-a63d-4e4a-996f-5ee748cb611d",
+      "name": "Keep Failed Or Expiring Licenses",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.state }} {{ $json.licenseNumber }} {{ $json.businessName }}: status {{ $json.status }}; flags {{ ($json.complianceFlags || []).join(', ') }}{{ $json.status === 'SOURCE_UNAVAILABLE' ? ' (manual check needed)' : '' }}\n{{ $json.sourceUrl }}",
+        "otherOptions": {}
+      },
+      "id": "0b24492c-f908-4b4f-8c4a-70a372c3b9cd",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1580,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Compliance Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "28e81a40-e6fe-4892-9819-a25d6f98a708",
+      "name": "Append Compliance Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Vendor Roster",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Vendor Roster": {
+      "main": [
+        [
+          {
+            "node": "Build Contractor Actor Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Contractor Actor Input": {
+      "main": [
+        [
+          {
+            "node": "Run Contractor License Verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Contractor License Verifier": {
+      "main": [
+        [
+          {
+            "node": "Split Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Keep Failed Or Expiring Licenses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Failed Or Expiring Licenses": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Compliance Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Phoenix"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

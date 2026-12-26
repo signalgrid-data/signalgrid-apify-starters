@@ -1,0 +1,319 @@
+{
+  "name": "Daily Shopify App Competitor Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily Shopify app competitor price, rating & review alerts\n\n**How it works**\nEach day this workflow runs the SignalGrid Data Shopify App Store Intelligence Actor for a list of competitor app URLs with deltaMode true and includeReviews true. It keeps delta_alert rows of type price_change, rating_drop, or new_low_star_review, then posts Slack alerts and appends a Google Sheets log.\n\nThe first run stores a baseline in shopify-competitor-watch and usually returns no alerts.\n\n**Setup**\n1. Create an HTTP Header Auth credential. Header name: Authorization. Header value: Bearer plus your Apify token. Attach it to Run Shopify App Store Intelligence.\n2. Replace the competitor URLs in Set Competitor Apps.\n3. Connect Slack and Google Sheets. Replace YOUR_SLACK_CHANNEL_ID and YOUR_GOOGLE_SHEET_ID.\n4. Use a sheet tab named Shopify Alerts.\n\n**Notes**\nPublic Shopify App Store listing and review data only. No login and no contact scraping. Pay-per-event Actor: https://apify.com/signalgrid-data/shopify-app-store-intelligence",
+        "height": 520,
+        "width": 560,
+        "color": 3
+      },
+      "id": "2f358bec-6cdd-435f-b600-606f0057d89f",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "58454d16-4a02-4d85-b559-3c2b3682cdfc",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5bd9927-a7b0-4d5a-a41a-0c359ab88051",
+              "name": "startUrls",
+              "value": [
+                {
+                  "url": "https://apps.shopify.com/klaviyo-email-marketing"
+                },
+                {
+                  "url": "https://apps.shopify.com/pagefly"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "id": "ed487030-b937-4e6e-b089-04142961ec81",
+              "name": "snapshotStoreName",
+              "value": "shopify-competitor-watch",
+              "type": "string"
+            },
+            {
+              "id": "e4462cdf-11b4-4e55-b346-e7804be4b31c",
+              "name": "minRatingDropForAlert",
+              "value": 0.1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fd172787-0550-42e2-baa9-3d9929ad7a6f",
+      "name": "Set Competitor Apps",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "80d7071f-2249-487f-8476-99a85d3e79d8",
+              "name": "actorInput",
+              "value": "={{ { startUrls: $json.startUrls, useSitemap: false, maxApps: 20, includeReviews: true, maxReviewsPerApp: 20, reviewSortBy: 'newest', deltaMode: true, snapshotStoreName: $json.snapshotStoreName, minRatingDropForAlert: $json.minRatingDropForAlert, alertOnLowStarReviews: true } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a124529a-d59d-4602-8ae6-f71718246698",
+      "name": "Build Shopify Actor Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~shopify-app-store-intelligence/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "300"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "9333a94b-1bea-4522-9d8e-33a0ef5af65e",
+      "name": "Run Shopify App Store Intelligence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const value = item.json;\n  const rows = Array.isArray(value)\n    ? value\n    : Array.isArray(value?.data)\n      ? value.data\n      : Array.isArray(value?.items)\n        ? value.items\n        : [value];\n  for (const row of rows) {\n    if (row && typeof row === 'object') out.push({ json: row });\n  }\n}\nreturn out;"
+      },
+      "id": "d026f5ba-2d3b-46f3-9ce2-01ce44a1a1e1",
+      "name": "Split Dataset Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3bc6a8cf-e754-40d1-81c5-e39259a8656a",
+              "leftValue": "={{ $json.recordType === 'delta_alert' && ['price_change','rating_drop','new_low_star_review'].includes($json.alertType) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3eb1a65f-b1d5-497f-bd40-7d391971a1be",
+      "name": "Keep Competitor Delta Alerts",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.alertType }}: {{ $json.summary }}\n{{ $json.appUrl }}",
+        "otherOptions": {}
+      },
+      "id": "99fa6e8b-00b2-4f64-bddb-09b25dfd6348",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1580,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shopify Alerts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "8d6f7bd8-e3aa-47cb-9c57-8845f73d18d1",
+      "name": "Append Shopify Alert Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor Apps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor Apps": {
+      "main": [
+        [
+          {
+            "node": "Build Shopify Actor Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Shopify Actor Input": {
+      "main": [
+        [
+          {
+            "node": "Run Shopify App Store Intelligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Shopify App Store Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Split Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Keep Competitor Delta Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Competitor Delta Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append Shopify Alert Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Phoenix"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

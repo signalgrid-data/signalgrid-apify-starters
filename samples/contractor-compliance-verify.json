@@ -1,0 +1,29 @@
+{
+  "recordType": "compliance_verification",
+  "found": true,
+  "compliancePass": true,
+  "complianceFlags": [],
+  "query": {
+    "state": "CA",
+    "licenseNumber": "1100000",
+    "businessName": null
+  },
+  "state": "CA",
+  "licenseNumber": "1100000",
+  "businessName": "UNDERWOOD CONSTRUCTION",
+  "status": "ACTIVE",
+  "isActive": true,
+  "issueDate": "2022-12-22",
+  "expirationDate": "2028-12-31",
+  "daysUntilExpiration": 736,
+  "tradeClassification": "B - GENERAL BUILDING",
+  "bondAmount": 25000,
+  "bondCompany": "MERCHANTS BONDING COMPANY (MUTUAL)",
+  "insuranceStatus": "EXEMPT (No Employees Certified)",
+  "city": "LAGUNA BEACH",
+  "county": null,
+  "postalCode": "92652",
+  "sourceAgency": "California Contractors State License Board (CSLB)",
+  "sourceUrl": "https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/LicenseDetail.aspx?LicNum=1100000",
+  "verifiedAt": "2026-12-26T03:09:57.979Z"
+}

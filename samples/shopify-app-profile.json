@@ -1,0 +1,112 @@
+{
+  "recordType": "app_profile",
+  "slug": "pagefly",
+  "url": "https://apps.shopify.com/pagefly",
+  "title": "PageFly ✦ AI Page Builder",
+  "tagline": "Build product and landing pages with AI. Funnels show where shoppers drop off. A/B test the fix.",
+  "description": "PageFly is an AI sales funnel builder and AI page builder for Shopify. Build your home page, product page, collection page, landing page and custom page with AI, drag and drop or templates. Then run CRO on each step: Funnels track the steps you pick and show where shoppers drop off, including AI search traffic. AI Page Checkup finds what costs you sales, FlyMate fixes sections by prompt, and A/B tests and heatmaps show what works. Works in Claude, ChatGPT and Sidekick.",
+  "developerName": "PageFly | AI Landing Page Builder & CRO",
+  "developerUrl": "https://apps.shopify.com/partners/pagefly",
+  "categories": [
+    "Page builder",
+    "Upsell and cross-sell"
+  ],
+  "rating": 4.9,
+  "reviewCount": 5913,
+  "builtForShopify": true,
+  "pricingSummary": "Free plan available",
+  "hasFreePlan": true,
+  "freeToInstall": false,
+  "pricingTiers": [
+    {
+      "planName": "Free",
+      "priceUsd": 0,
+      "billingPeriod": "free",
+      "freeTrialDays": null,
+      "usageFees": null,
+      "description": null,
+      "features": [
+        "Smart pages and sections with FlyMate",
+        "Funnel builder with upsell (Beta)",
+        "1 published page or section",
+        "Use PageFly from Claude or ChatGPT",
+        "320+ page and section templates",
+        "AI page checkup and AEO optimizer",
+        "24/7 support"
+      ],
+      "rawText": "Free Free Features Smart pages and sections with FlyMate Funnel builder with upsell (Beta) 1 published page or section Use PageFly from Claude or ChatGPT 320+ page and section templates AI page checkup and AEO optimizer 24/7 support"
+    },
+    {
+      "planName": "Builder & Optimize",
+      "priceUsd": 24,
+      "billingPeriod": "month",
+      "freeTrialDays": null,
+      "usageFees": "$5 per 5 extra pages or sections (~$1/slot). Optional, billed monthly.",
+      "description": null,
+      "features": [
+        "Everything in Free, plus",
+        "From 5 published pages or sections",
+        "From 80 AI credits a month",
+        "Analytics on every published page",
+        "Store sets, cart drawer, AI Translator",
+        "3 active bundles and 3 active discounts",
+        "20+ pages: A/B tests, funnel, heatmaps"
+      ],
+      "rawText": "Builder & Optimize $24 / month $5 per 5 extra pages or sections (~$1/slot). Optional, billed monthly. Features Everything in Free, plus From 5 published pages or sections From 80 AI credits a month Analytics on every published page Store sets, cart drawer, AI Translator 3 active bundles and 3 active discounts 20+ pages: A/B tests, funnel, heatmaps"
+    },
+    {
+      "planName": "Accelerate",
+      "priceUsd": 99,
+      "billingPeriod": "month",
+      "freeTrialDays": null,
+      "usageFees": null,
+      "description": "or $990/year and save 17%",
+      "features": [
+        "Everything in Optimize, plus",
+        "Unlimited pages or sections",
+        "400 AI credits a month",
+        "A/B testing and conversion funnel",
+        "Heatmaps on 50 pages",
+        "180-day heatmap history, exact clicks",
+        "Market versions, section performance",
+        "Yearly billing, 2 months free"
+      ],
+      "rawText": "Accelerate $99 / month or $990/year and save 17% Features Everything in Optimize, plus Unlimited pages or sections 400 AI credits a month A/B testing and conversion funnel Heatmaps on 50 pages 180-day heatmap history, exact clicks Market versions, section performance Yearly billing, 2 months free"
+    },
+    {
+      "planName": "Enterprise",
+      "priceUsd": 299,
+      "billingPeriod": "month",
+      "freeTrialDays": null,
+      "usageFees": null,
+      "description": null,
+      "features": [
+        "All Accelerate and Power features",
+        "1,600 AI credits a month for 1 store",
+        "Tech Lead ASAP queue",
+        "Priority support, front of the queue",
+        "Founder's Office Hours, 1 a month",
+        "45-min async review by email and Loom"
+      ],
+      "rawText": "Enterprise $299 / month Features All Accelerate and Power features 1,600 AI credits a month for 1 store Tech Lead ASAP queue Priority support, front of the queue Founder's Office Hours, 1 a month 45-min async review by email and Loom"
+    }
+  ],
+  "iconUrl": "https://cdn.shopify.com/app-store/listing_images/f85ee597169457da8ee70b6652cae768/icon/CKmsycCOx_YCEAE=.png",
+  "languages": [
+    "Languages"
+  ],
+  "worksWith": [
+    "Checkout",
+    "Customer accounts",
+    "Shopify Flow",
+    "Shopify Admin",
+    "BON Loyalty, Selleasy & Vitals",
+    "Judge.me, Loox, Yotpo & Okendo",
+    "Kaching Bundles & Recurpay",
+    "Klaviyo, Omnisend & Avada",
+    "Meta Pixel & Google Analytics",
+    "Sidekick"
+  ],
+  "launchedAt": "September 28, 2017",
+  "scrapedAt": "2026-12-26T03:09:33.069Z"
+}
