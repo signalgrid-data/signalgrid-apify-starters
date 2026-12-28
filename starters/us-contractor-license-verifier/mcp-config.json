@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "apify": {
+      "url": "https://mcp.apify.com/?tools=signalgrid-data/us-contractor-license-verifier",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  },
+  "claudeDesktop": {
+    "mcpServers": {
+      "apify": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "mcp-remote",
+          "https://mcp.apify.com/?tools=signalgrid-data/us-contractor-license-verifier"
+        ]
+      }
+    }
+  }
+}

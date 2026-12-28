@@ -1,0 +1,148 @@
+{
+  "name": "SignalGrid Data — Contractor License Verifier",
+  "publisher": "SignalGrid Data",
+  "actor": "signalgrid-data/us-contractor-license-verifier",
+  "storeUrl": "https://apify.com/signalgrid-data/us-contractor-license-verifier",
+  "instructions": "Configuration guide for Clay. This is not a native Clay import file. Copy the request settings into a Clay HTTP API enrichment column.",
+  "setup": [
+    "Create or open a Clay table with the columns listed in tableColumns.",
+    "Choose Add enrichment, search for HTTP API, and open the Configure tab.",
+    "Create or select an HTTP API (Headers) account containing the Authorization header below.",
+    "Enter the method, endpoint, and JSON body. Insert column references in Clay by typing / and selecting each column.",
+    "Optionally add the response paths from fieldMapping to limit returned fields.",
+    "Set the conditional run rule, test one row, then run the remaining rows."
+  ],
+  "tableColumns": [
+    {
+      "name": "State",
+      "type": "Text",
+      "example": "CA",
+      "notes": "Use CA, TX, WA, OR, FL, or NYC."
+    },
+    {
+      "name": "License Number",
+      "type": "Text",
+      "example": "1100000",
+      "notes": "Store as text to preserve leading zeros and letter prefixes."
+    }
+  ],
+  "request": {
+    "method": "POST",
+    "endpoint": "https://api.apify.com/v2/acts/signalgrid-data~us-contractor-license-verifier/run-sync-get-dataset-items",
+    "headers": {
+      "Authorization": "Bearer YOUR_APIFY_TOKEN",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "mode": "verify",
+      "expiringWithinDays": 30,
+      "verifications": [
+        {
+          "state": "/State",
+          "licenseNumber": "/License Number"
+        }
+      ]
+    }
+  },
+  "staticTestBody": {
+    "mode": "verify",
+    "expiringWithinDays": 30,
+    "verifications": [
+      {
+        "state": "CA",
+        "licenseNumber": "1100000"
+      },
+      {
+        "state": "WA",
+        "licenseNumber": "ECOSTSC758NN"
+      }
+    ]
+  },
+  "conditionalRun": "State and License Number are both non-empty.",
+  "responseType": "JSON array; a single-row request normally returns one item at index 0",
+  "fieldMapping": [
+    {
+      "responsePath": "0.found",
+      "description": "Whether a matching license was found",
+      "suggestedClayColumn": "found"
+    },
+    {
+      "responsePath": "0.compliancePass",
+      "description": "True only if the license passes the automated checks",
+      "suggestedClayColumn": "compliancePass"
+    },
+    {
+      "responsePath": "0.complianceFlags",
+      "description": "Reasons for failure or review, such as EXPIRED, NOT_FOUND, or SOURCE_UNAVAILABLE",
+      "suggestedClayColumn": "complianceFlags"
+    },
+    {
+      "responsePath": "0.businessName",
+      "description": "Licensed business or licensee name",
+      "suggestedClayColumn": "businessName"
+    },
+    {
+      "responsePath": "0.status",
+      "description": "License status",
+      "suggestedClayColumn": "status"
+    },
+    {
+      "responsePath": "0.expirationDate",
+      "description": "License expiration date",
+      "suggestedClayColumn": "expirationDate"
+    },
+    {
+      "responsePath": "0.daysUntilExpiration",
+      "description": "Days until expiration",
+      "suggestedClayColumn": "daysUntilExpiration"
+    },
+    {
+      "responsePath": "0.tradeClassification",
+      "description": "Trade or license classification",
+      "suggestedClayColumn": "tradeClassification"
+    },
+    {
+      "responsePath": "0.bondAmount",
+      "description": "Bond amount, when published",
+      "suggestedClayColumn": "bondAmount"
+    },
+    {
+      "responsePath": "0.bondCompany",
+      "description": "Surety company, when published",
+      "suggestedClayColumn": "bondCompany"
+    },
+    {
+      "responsePath": "0.insuranceStatus",
+      "description": "Insurance or workers' compensation status, when published",
+      "suggestedClayColumn": "insuranceStatus"
+    },
+    {
+      "responsePath": "0.sourceUrl",
+      "description": "Official source link",
+      "suggestedClayColumn": "sourceUrl"
+    },
+    {
+      "responsePath": "0.verifiedAt",
+      "description": "Time of the check",
+      "suggestedClayColumn": "verifiedAt"
+    }
+  ],
+  "reviewRules": "Approve automatically only when found is true and compliancePass is true. If complianceFlags contains SOURCE_UNAVAILABLE, send the row to a manual check; it does not mean the license is missing. Review EXPIRING_SOON warnings even when compliancePass is true.",
+  "cost": "$0.005 per verification plus $0.005 per run at Standard prices (up to 1 GB of memory). Each Clay row starts a separate run. Batch multiple records through the API to reduce start charges.",
+  "notes": [
+    "Replace YOUR_APIFY_TOKEN only inside Clay's saved header account. Never publish a real token.",
+    "Clay column values containing double quotes or backslashes must be escaped to keep the request body valid JSON.",
+    "Keep deltaMode disabled for row enrichment so every lookup returns its current result.",
+    "If a request times out, check Apify Console for the existing run before retrying to avoid duplicate charges."
+  ],
+  "optionalBusinessNameBody": {
+    "mode": "verify",
+    "expiringWithinDays": 30,
+    "verifications": [
+      {
+        "state": "/State",
+        "businessName": "/Business Name"
+      }
+    ]
+  }
+}
