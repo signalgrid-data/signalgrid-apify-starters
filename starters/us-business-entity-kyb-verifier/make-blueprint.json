@@ -1,0 +1,270 @@
+{
+  "name": "SignalGrid Data - US Business Entity KYB Screening (CRM/Sheets + Apify HTTP + Slack)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "from": "drive",
+        "filter": [
+          [
+            {
+              "a": "A",
+              "o": "exist"
+            }
+          ]
+        ],
+        "sheetId": "Vendors",
+        "sortOrder": "asc",
+        "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+        "tableFirstRow": "A1:CZ1",
+        "includesHeaders": true,
+        "valueRenderOption": "FORMATTED_VALUE",
+        "dateTimeRenderOption": "FORMATTED_STRING",
+        "limit": "500"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "ca": "",
+        "qs": [],
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~us-business-entity-kyb-verifier/run-sync-get-dataset-items?timeout=300&format=json",
+        "data": "{\"mode\":\"verify\",\"verifications\":[{\"companyName\":\"{{1.`0`}}\",\"state\":\"{{1.`1`}}\"}],\"includeGleif\":true,\"includeSec\":true,\"activeOnly\":false}",
+        "gzip": true,
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer YOUR_APIFY_API_TOKEN"
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "timeout": "300",
+        "useMtls": false,
+        "authPass": "",
+        "authUser": "",
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "serializeUrl": false,
+        "shareCookies": false,
+        "parseResponse": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "followAllRedirects": false,
+        "rejectUnauthorized": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{2.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "2": "{{3.kybStatus}}",
+                  "3": "{{3.confidenceScore}}",
+                  "4": "{{3.legalName}}",
+                  "5": "{{3.status}}",
+                  "6": "{{3.source}}",
+                  "7": "{{3.entityId}}",
+                  "8": "{{3.formationDate}}",
+                  "9": "{{3.lei}}",
+                  "10": "{{3.secCik}}",
+                  "11": "{{3.secTicker}}",
+                  "12": "{{3.sourceUrl}}",
+                  "13": "{{3.scrapedAt}}"
+                },
+                "sheetId": "Vendors",
+                "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+                "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+                "includesHeaders": true,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -200
+                }
+              },
+              "filter": {
+                "name": "Verified active",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.kybStatus}}",
+                      "o": "text:equal",
+                      "b": "VERIFIED_ACTIVE"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 6,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "2": "{{3.kybStatus}}",
+                  "3": "{{3.confidenceScore}}",
+                  "4": "{{3.legalName}}",
+                  "5": "{{3.status}}",
+                  "6": "{{3.source}}",
+                  "7": "{{3.entityId}}",
+                  "8": "{{3.formationDate}}",
+                  "9": "{{3.lei}}",
+                  "10": "{{3.secCik}}",
+                  "11": "{{3.secTicker}}",
+                  "12": "{{3.sourceUrl}}",
+                  "13": "{{3.scrapedAt}}"
+                },
+                "sheetId": "Vendors",
+                "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+                "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+                "includesHeaders": true,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 200
+                }
+              },
+              "filter": {
+                "name": "Needs review",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.kybStatus}}",
+                      "o": "text:notequal",
+                      "b": "VERIFIED_ACTIVE"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 7,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "ca": "",
+                "qs": [],
+                "url": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK",
+                "data": "{\"text\":\":mag: KYB review: {{1.`0`}} ({{1.`1`}}) | kybStatus {{3.kybStatus}} | confidence {{3.confidenceScore}} | registry status {{3.status}} | matched {{3.legalName}} | LEI {{3.lei}}\"}",
+                "gzip": true,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "timeout": "300",
+                "useMtls": false,
+                "authPass": "",
+                "authUser": "",
+                "bodyType": "raw",
+                "contentType": "application/json",
+                "serializeUrl": false,
+                "shareCookies": false,
+                "parseResponse": false,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "followAllRedirects": false,
+                "rejectUnauthorized": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 200
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "name": "SignalGrid Data - US Contractor License Verification (Sheets + Apify HTTP + Slack)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "from": "drive",
+        "filter": [
+          [
+            {
+              "a": "A",
+              "o": "exist"
+            }
+          ]
+        ],
+        "sheetId": "Contractors",
+        "sortOrder": "asc",
+        "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+        "tableFirstRow": "A1:CZ1",
+        "includesHeaders": true,
+        "valueRenderOption": "FORMATTED_VALUE",
+        "dateTimeRenderOption": "FORMATTED_STRING",
+        "limit": "500"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "ca": "",
+        "qs": [],
+        "url": "https://api.apify.com/v2/acts/signalgrid-data~us-contractor-license-verifier/run-sync-get-dataset-items?timeout=300&format=json",
+        "data": "{\"mode\":\"verify\",\"expiringWithinDays\":30,\"verifications\":[{\"state\":\"{{1.`0`}}\",\"licenseNumber\":\"{{1.`1`}}\",\"businessName\":\"{{1.`2`}}\"}]}",
+        "gzip": true,
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer YOUR_APIFY_API_TOKEN"
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "timeout": "300",
+        "useMtls": false,
+        "authPass": "",
+        "authUser": "",
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "serializeUrl": false,
+        "shareCookies": false,
+        "parseResponse": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "followAllRedirects": false,
+        "rejectUnauthorized": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{2.data}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "3": "{{3.compliancePass}}",
+                  "4": "{{3.status}}",
+                  "5": "{{join(3.complianceFlags; \", \")}}",
+                  "6": "{{3.expirationDate}}",
+                  "7": "{{3.daysUntilExpiration}}",
+                  "8": "{{3.bondAmount}}",
+                  "9": "{{3.insuranceStatus}}",
+                  "10": "{{3.sourceUrl}}",
+                  "11": "{{3.verifiedAt}}"
+                },
+                "sheetId": "Contractors",
+                "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+                "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+                "includesHeaders": true,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -300
+                }
+              },
+              "filter": {
+                "name": "Compliance pass",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.compliancePass}}",
+                      "o": "text:equal:ci",
+                      "b": "true"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 6,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "3": "{{3.compliancePass}}",
+                  "4": "{{3.status}}",
+                  "5": "{{join(3.complianceFlags; \", \")}}",
+                  "6": "{{3.expirationDate}}",
+                  "7": "{{3.daysUntilExpiration}}",
+                  "8": "{{3.bondAmount}}",
+                  "9": "{{3.insuranceStatus}}",
+                  "10": "{{3.sourceUrl}}",
+                  "11": "{{3.verifiedAt}}"
+                },
+                "sheetId": "Contractors",
+                "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+                "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+                "includesHeaders": true,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Source unavailable - manual check",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.status}}",
+                      "o": "text:equal",
+                      "b": "SOURCE_UNAVAILABLE"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 7,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "ca": "",
+                "qs": [],
+                "url": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK",
+                "data": "{\"text\":\":warning: Manual check needed: {{3.state}} license {{1.`1`}} ({{1.`2`}}) - registry source unavailable (SOURCE_UNAVAILABLE). This is not a failed license. Check the state site directly.\"}",
+                "gzip": true,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "timeout": "300",
+                "useMtls": false,
+                "authPass": "",
+                "authUser": "",
+                "bodyType": "raw",
+                "contentType": "application/json",
+                "serializeUrl": false,
+                "shareCookies": false,
+                "parseResponse": false,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "followAllRedirects": false,
+                "rejectUnauthorized": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "3": "{{3.compliancePass}}",
+                  "4": "{{3.status}}",
+                  "5": "{{join(3.complianceFlags; \", \")}}",
+                  "6": "{{3.expirationDate}}",
+                  "7": "{{3.daysUntilExpiration}}",
+                  "8": "{{3.bondAmount}}",
+                  "9": "{{3.insuranceStatus}}",
+                  "10": "{{3.sourceUrl}}",
+                  "11": "{{3.verifiedAt}}"
+                },
+                "sheetId": "Contractors",
+                "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+                "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+                "includesHeaders": true,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 300
+                }
+              },
+              "filter": {
+                "name": "Compliance fail",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.compliancePass}}",
+                      "o": "text:equal:ci",
+                      "b": "false"
+                    },
+                    {
+                      "a": "{{3.status}}",
+                      "o": "text:notequal",
+                      "b": "SOURCE_UNAVAILABLE"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 9,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "ca": "",
+                "qs": [],
+                "url": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK",
+                "data": "{\"text\":\":rotating_light: Contractor compliance FAIL: {{3.state}} {{3.licenseNumber}} {{3.businessName}} | status {{3.status}} | flags {{join(3.complianceFlags; \\\", \\\")}} | expires {{3.expirationDate}} | {{3.sourceUrl}}\"}",
+                "gzip": true,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "timeout": "300",
+                "useMtls": false,
+                "authPass": "",
+                "authUser": "",
+                "bodyType": "raw",
+                "contentType": "application/json",
+                "serializeUrl": false,
+                "shareCookies": false,
+                "parseResponse": false,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "followAllRedirects": false,
+                "rejectUnauthorized": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 300
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
