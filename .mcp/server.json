@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.signalgrid-data/b2b-compliance-kyb-verifier",
+  "title": "SignalGrid Data B2B Compliance & KYB Verifier",
+  "description": "SignalGrid Data Apify Actors via Apify MCP: KYB, contractor licenses, FMCSA, Shopify apps, podcasts.",
+  "version": "1.0.0",
+  "websiteUrl": "https://apify.com/signalgrid-data",
+  "repository": { "url": "https://github.com/signalgrid-data/signalgrid-apify-starters", "source": "github" },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com?tools=signalgrid-data/us-contractor-license-verifier,signalgrid-data/us-business-entity-kyb-verifier,signalgrid-data/fmcsa-trucking-carrier-monitor,signalgrid-data/shopify-app-store-intelligence,signalgrid-data/apple-podcasts-rss-intelligence",
+      "headers": [
+        { "name": "Authorization", "description": "Apify API token as 'Bearer <token>'", "isRequired": true, "isSecret": true }
+      ]
+    }
+  ]
+}
